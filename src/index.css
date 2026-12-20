@@ -1,0 +1,360 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+  G.E.S. Academic Portal Design Tokens
+  Derived from the Gowalkot Education Society crest:
+  Oxford Academic Navy, Rising-Sun Scholarly Gold, Heritage Crimson,
+  paired with warm alabaster-slate surfaces and midnight navy dark mode.
+*/
+:root {
+  --font-display: "Source Serif 4", Georgia, Cambria, "Times New Roman", serif;
+  --font-body: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-brand-50: #f0f5fa;
+  --color-brand-100: #e1ebf4;
+  --color-brand-200: #c3d6e8;
+  --color-brand-400: #7eb0dc;
+  --color-brand-500: #25588c;
+  --color-brand-600: #163d66;
+  --color-brand-700: #102f50;
+  --color-brand-800: #0c2238;
+  --color-brand-900: #09192b;
+  --color-brand-950: #060f1a;
+
+  --color-gold-400: #f5c451;
+  --color-gold-500: #d99b1e;
+  --color-gold-600: #b4740d;
+
+  --surface-canvas: #f3f5f8;
+  --surface-card: #ffffff;
+  --surface-subtle: #eef2f6;
+  --border-default: #d5dde7;
+  --text-primary: #0f2033;
+  --text-muted: #526277;
+
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: rgba(82, 98, 119, 0.52);
+
+  color-scheme: light dark;
+  accent-color: #163d66;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]),
+html.dark {
+  color-scheme: dark;
+  accent-color: #7eb0dc;
+  --surface-canvas: #07111c;
+  --surface-card: #0e1d2e;
+  --surface-subtle: rgba(19, 35, 54, 0.85);
+  --border-default: #1b2b3f;
+  --text-primary: #eef3f8;
+  --text-muted: #9eb0c4;
+  --scrollbar-thumb: rgba(126, 176, 220, 0.45);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]),
+html.light {
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+  }
+
+  body {
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Accessible high-contrast focus indicator across light and dark modes */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  summary:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+
+  html.dark a:focus-visible,
+  html.dark button:focus-visible,
+  html.dark input:focus-visible,
+  html.dark textarea:focus-visible,
+  html.dark select:focus-visible,
+  html.dark summary:focus-visible,
+  html.dark [tabindex]:focus-visible {
+    outline-color: var(--color-gold-400);
+  }
+
+  ::selection {
+    background: var(--color-brand-100);
+    color: var(--color-brand-900);
+  }
+
+  html.dark ::selection {
+    background: rgba(126, 176, 220, 0.28);
+    color: #ffffff;
+  }
+
+  html:not(.dark) select option,
+  html:not(.dark) select optgroup {
+    background-color: #ffffff;
+    color: #0f2033;
+  }
+
+  html.dark select option,
+  html.dark select optgroup {
+    background-color: #0e1d2e;
+    color: #eef3f8;
+  }
+}
+
+/* Native top-layer modal scroll containment */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@layer components {
+  /* Crisp institutional ledger card */
+  .surface-card {
+    @apply bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-xs;
+  }
+
+  .surface-subtle {
+    @apply bg-slate-50/90 dark:bg-slate-850 border border-slate-200/90 dark:border-slate-800 rounded-lg;
+  }
+
+  /* Academic masthead banner anchored to G.E.S. crest colors */
+  .academic-masthead {
+    @apply relative overflow-hidden rounded-lg bg-gradient-to-br from-[#0c2238] via-[#123357] to-[#0a1b2e] dark:from-[#081728] dark:via-[#0f2946] dark:to-[#071320] text-white border border-[#1c3d62] border-b-[3px] border-b-[#d99b1e] shadow-ledger;
+  }
+
+  .card-label {
+    @apply text-[11px] font-semibold uppercase tracking-[0.06em] text-slate-500 dark:text-slate-400;
+  }
+
+  .control-input {
+    @apply block h-10 w-full rounded-md border border-slate-300/90 dark:border-slate-700 bg-white dark:bg-slate-950/70 px-3.5 py-2 text-sm leading-5 font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-[border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500/30 dark:focus-visible:ring-gold-400/30 focus-visible:border-navy-600 dark:focus-visible:border-navy-400;
+  }
+
+  select.control-input {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-image: none;
+  }
+
+  select.control-input::picker-icon {
+    display: none;
+  }
+
+  .input-field {
+    @apply w-full min-h-[2.75rem] bg-white dark:bg-slate-950/70 border border-slate-300/90 dark:border-slate-700 rounded-md px-3.5 py-2.5 text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus-visible:ring-2 focus-visible:ring-navy-500/30 focus-visible:border-navy-600 dark:focus-visible:border-navy-400 transition-colors duration-150;
+  }
+
+  .modal-input {
+    @apply w-full min-h-[2.5rem] bg-white dark:bg-slate-950/70 border border-slate-300/90 dark:border-slate-700 rounded-md px-3.5 py-2 text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 outline-none focus-visible:ring-2 focus-visible:ring-navy-500/30 focus-visible:border-navy-600 dark:focus-visible:border-navy-400 transition-colors duration-150;
+  }
+
+  /* Authoritative Oxford Navy primary action button */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-md bg-navy-600 hover:bg-navy-700 dark:bg-navy-500 dark:hover:bg-[#2d6aa3] text-white font-semibold text-sm shadow-xs transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500 focus-visible:ring-offset-2 dark:focus-visible:ring-gold-400 dark:focus-visible:ring-offset-slate-950;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-md bg-white dark:bg-slate-850 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-300/90 dark:border-slate-600/80 text-slate-800 dark:text-slate-100 font-semibold text-sm shadow-2xs transition-colors duration-150 disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-500 dark:focus-visible:ring-gold-400;
+  }
+}
+
+/* Scrollbar theming with accessible thumb contrast and WebKit fallback */
+.scroll-thin {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .scroll-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scroll-thin::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+}
+
+/* Subtle architectural ledger/grid pattern */
+.bg-academic-pattern {
+  background-image:
+    linear-gradient(to right, rgba(245, 196, 81, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 196, 81, 0.06) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.bg-dot-grid {
+  background-image: radial-gradient(rgba(126, 176, 220, 0.2) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+html.dark .bg-dot-grid {
+  background-image: radial-gradient(rgba(126, 176, 220, 0.14) 1px, transparent 1px);
+}
+
+/* Subtle diagonal hatch for unassigned/free timetable slots */
+.timetable-free-slot {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(148, 163, 184, 0.11) 6px,
+    rgba(148, 163, 184, 0.11) 7px
+  );
+}
+
+html.dark .timetable-free-slot {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 6px,
+    rgba(126, 176, 220, 0.07) 6px,
+    rgba(126, 176, 220, 0.07) 7px
+  );
+}
+
+/* Skeleton shimmer */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: rgba(213, 221, 231, 0.7);
+}
+html.dark .skeleton {
+  background: #162639;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+  animation: shimmer 1.5s infinite;
+}
+html.dark .skeleton::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+}
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+
+/* Lightweight entrance animations for modals, dropdowns, and panels */
+@keyframes ui-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ui-scale-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes ui-slide-top {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ui-slide-bottom {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ui-slide-right {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.animate-in {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-fill-mode: both;
+}
+.fade-in { animation-name: ui-fade-in; }
+.zoom-in-95 { animation-name: ui-scale-in; }
+.slide-in-from-top-4,
+.slide-in-from-top-8 { animation-name: ui-slide-top; }
+.slide-in-from-bottom { animation-name: ui-slide-bottom; }
+.slide-in-from-right-4 { animation-name: ui-slide-right; }
+
+/* Status ring draw-in */
+@keyframes ring-draw {
+  from { stroke-dashoffset: 100; }
+}
+.ring-draw {
+  animation: ring-draw 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Notification bell nudge on new arrival */
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(14deg); }
+  30% { transform: rotate(-11deg); }
+  45% { transform: rotate(7deg); }
+  60% { transform: rotate(-4deg); }
+  75% { transform: rotate(2deg); }
+}
+.animate-bell-ring {
+  animation: bell-ring 0.7s ease-in-out;
+  transform-origin: top center;
+}
+
+/* Forced colors (High Contrast Mode) accessibility fallback */
+@media (forced-colors: active) {
+  .surface-card,
+  .surface-subtle,
+  .academic-masthead {
+    border: 1px solid CanvasText;
+  }
+  .btn-primary,
+  .btn-secondary {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* Subtle compatibility border normalization in dark mode without !important */
+:where(html.dark) .border-slate-100 {
+  border-color: rgba(27, 43, 63, 0.92);
+}
+
+/* Respect reduced-motion preferences across all animations */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

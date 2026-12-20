@@ -1,0 +1,290 @@
+rules_version = '2';
+
+// ============================================================================
+// G.E.S. (Gowalkot Education Society) — Security Rules (HARDENED & COMPLETE)
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ------------------------------------------------------------------------
+    // Helper Functions
+    // ------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && getUserData().role == 'admin';
+    }
+
+    function isStaff() {
+      return isSignedIn() && (getUserData().role == 'staff' || getUserData().role == 'admin');
+    }
+
+    function isAnyStaff() {
+      return isSignedIn() && (
+        getUserData().role == 'staff' ||
+        getUserData().role == 'admin' ||
+        getUserData().role == 'non_teaching'
+      );
+    }
+
+    // Prevents privilege escalation and locks student profile pictures / academic IDs,
+    // while allowing students to mark their own feeStatus as 'Paid' after Razorpay checkout.
+    function selfUpdateAllowed() {
+      let baseUnchanged = ['role', 'status'];
+      let studentLocked = ['role', 'status', 'avatar', 'classAssigned', 'rollNo', 'grNo'];
+      let feeStatusOk = !request.resource.data.diff(resource.data).affectedKeys().hasAny(['feeStatus'])
+        || request.resource.data.feeStatus == 'Paid';
+
+      return resource.data.role == 'student'
+        ? (request.resource.data.diff(resource.data).affectedKeys().hasAny(studentLocked) == false && feeStatusOk)
+        : request.resource.data.diff(resource.data).affectedKeys().hasAny(baseUnchanged) == false;
+    }
+
+    // ------------------------------------------------------------------------
+    // System Configuration & Volatile Constants (Academic Year, Terms)
+    // ------------------------------------------------------------------------
+    match /school_config/{configId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ------------------------------------------------------------------------
+    // Master Class Timetables & Period Schedules
+    // ------------------------------------------------------------------------
+    match /class_timetables/{classId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    // ------------------------------------------------------------------------
+    // User Accounts & Profiles
+    // ------------------------------------------------------------------------
+    match /users/{uid} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == uid ||
+        isAnyStaff() ||
+        resource.data.role == 'alumni' ||
+        resource.data.role == 'staff'
+      );
+
+      allow create: if isAdmin()
+        || (isSignedIn() && request.auth.uid == uid
+            && request.resource.data.role == 'alumni'
+            && request.resource.data.status == 'pending');
+
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        isStaff() ||
+        (request.auth.uid == uid && selfUpdateAllowed())
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    match /student_profiles/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isStaff() || isAdmin());
+      
+      allow create: if isStaff() || isAdmin() || (
+        isSignedIn() && request.auth.uid == uid &&
+        request.resource.data.keys().hasAny(['avatar']) == false
+      );
+
+      allow update: if isStaff() || isAdmin() || (
+        isSignedIn() && request.auth.uid == uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasAny(['avatar', 'classAssigned', 'rollNo', 'grNo']) == false
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    match /alumni_profiles/{uid} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------------------------
+    // Attendance, Daily Teacher Work Logs, Auto-Proxy & Lab Practical Sessions
+    // ------------------------------------------------------------------------
+    match /attendance_logs/{logId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isStaff();
+    }
+
+    match /teacher_logs/{logId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isStaff();
+    }
+
+    match /teacher_attendance/{id} {
+      allow read: if isSignedIn();
+      allow create, update: if isAnyStaff();
+      allow delete: if isAdmin();
+    }
+
+    // STRICT ADMIN-ONLY PROXY SUBSTITUTIONS:
+    // All signed-in users (teachers/students) can view proxies, ONLY Admin can create/edit/delete
+    match /proxy_assignments/{proxyId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /defaulter_alerts/{id} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isStaff() || isAdmin();
+    }
+
+    match /practical_sessions/{id} {
+      allow read, write: if isAnyStaff();
+    }
+
+    // ------------------------------------------------------------------------
+    // Disciplinary & Notifications
+    // ------------------------------------------------------------------------
+    match /complaints/{id} {
+      allow read: if isSignedIn();
+      allow create: if isStaff();
+      allow update: if isStaff() || isAdmin() || (
+        isSignedIn() &&
+        resource.data.studentUid == request.auth.uid &&
+        request.resource.data.status == 'acknowledged' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acknowledgedAt'])
+      );
+      allow delete: if isStaff() || isAdmin();
+    }
+
+    match /notices/{id} {
+      allow read: if isSignedIn();
+      allow create: if isAnyStaff();
+      allow update, delete: if isSignedIn() && (
+        isStaff() ||
+        isAdmin() ||
+        resource.data.recipientId == request.auth.uid
+      );
+    }
+
+    match /notifications/{id} {
+      allow read, update, delete: if isSignedIn() && (
+        resource.data.toUid == request.auth.uid ||
+        resource.data.recipientId == request.auth.uid
+      );
+      allow create: if isSignedIn() && (
+        isStaff() || isAdmin() ||
+        request.resource.data.toUid == request.auth.uid ||
+        request.resource.data.recipientId == request.auth.uid
+      );
+    }
+
+    // ------------------------------------------------------------------------
+    // Timeline Broadcasts & School Events / Meetups
+    // ------------------------------------------------------------------------
+    match /feed_posts/{id} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /school_events/{id} {
+      allow read: if isSignedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || isStaff() || (
+        isSignedIn() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['attendees'])
+      );
+    }
+
+    // ------------------------------------------------------------------------
+    // Chat & Messaging
+    // ------------------------------------------------------------------------
+    match /chat_threads/{threadId} {
+      allow read, write: if isSignedIn() && (
+        request.auth.uid == threadId ||
+        isAdmin() ||
+        (isAnyStaff() && getUserData().classAssigned == resource.data.class)
+      );
+      allow create: if isSignedIn() && (
+        request.auth.uid == threadId ||
+        isAdmin() ||
+        (isAnyStaff() && getUserData().classAssigned == request.resource.data.class)
+      );
+
+      match /messages/{messageId} {
+        function parentThread() {
+          return get(/databases/$(database)/documents/chat_threads/$(threadId)).data;
+        }
+        allow read, write: if isSignedIn() && (
+          request.auth.uid == threadId ||
+          isAdmin() ||
+          (isAnyStaff() && getUserData().classAssigned == parentThread().class)
+        );
+      }
+    }
+
+    // ------------------------------------------------------------------------
+    // Alumni Community & Job Board
+    // ------------------------------------------------------------------------
+    match /alumni_posts/{id} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid) || (
+        isSignedIn() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likedBy', 'likes'])
+      );
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.authorUid == request.auth.uid);
+    }
+
+    match /alumni_jobs/{id} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isAdmin() || (isSignedIn() && resource.data.postedByUid == request.auth.uid);
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.postedByUid == request.auth.uid);
+    }
+
+    // ------------------------------------------------------------------------
+    // Operations, Maintenance & Tasks
+    // ------------------------------------------------------------------------
+    match /maintenance_tickets/{id} {
+      allow read, create, update: if isAnyStaff();
+      allow delete: if isAdmin();
+    }
+
+    match /staff_tasks/{id} {
+      allow read, create, update: if isAnyStaff();
+      allow delete: if isAdmin();
+    }
+
+    // ------------------------------------------------------------------------
+    // Fee Portal & Academic Materials
+    // ------------------------------------------------------------------------
+    match /fee_structure/{classId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /fee_transactions/{txId} {
+      allow read: if isSignedIn() && (isStaff() || isAdmin() || resource.data.studentUid == request.auth.uid);
+      allow create: if isSignedIn() && (
+        isAdmin() ||
+        (request.resource.data.studentUid == request.auth.uid && request.resource.data.status == 'Paid')
+      );
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /syllabus_materials/{id} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /class_meta/{classId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+  }
+}

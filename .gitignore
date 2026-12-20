@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+functions/node_modules/
+
+# Build & Firebase cache outputs
+dist/
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+
+# Environment & credentials (never commit secrets)
+.env
+.env.*
+!.env.example
+*serviceAccount*.json
+*service-account*.json
+*-adminsdk-*.json
+
+# Local scratch / code dump files
+all_project_code.txt
+project_bundle.txt
+project_part*.txt
+
+# Editor / OS metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
